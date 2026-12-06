@@ -9,8 +9,13 @@ Reusable analysis tools. All of them only read their inputs. None of them writes
 | `ota_signature.py` | Check the whole-file signature of a signed non-A/B OTA ZIP against a certificate (uses `openssl cms`) | Cryptographic check only. Acceptance by a target recovery (trusted keys, algorithms, metadata, anti-rollback) is a separate question. The package is streamed, not loaded into memory |
 | `c_struct_fnptr.py` | Compare the order of function-pointer slot names of a C struct across two headers | Textual slot-name comparison, **not** an ABI compatibility check. Conditional fields, data members, and multiple declarators give `indeterminate` |
 | `adb_readonly_inventory.py` | Collect a read-only device inventory over ADB from a fixed command allowlist | Writes only to a private (0700/0600) directory outside any git repository. Redaction is partial; the output is never safe to publish |
+| `connectivity_probe.py` | Run parameterized, read-only connectivity checks (TCP, DNS, HTTP without redirects, file content) from a JSON configuration | Observes only. Hosts, URLs, and interface names come from local configuration. Output contains network details and stays local |
+| `recovery_ladder.py` | Decide the next recovery action from probe results, with thresholds, cooldowns, per-step budgets, and owner escalation | Decides only; the owner's wrapper executes. Exhausted budgets escalate instead of skipping to a more disruptive step. Disabled steps (for example a reboot) are never chosen |
+| `battery_monitor.py` | Parse `dumpsys battery` samples and summarize them against owner-chosen thresholds | Reads text only. No threshold defaults. Flags simulated (`UPDATES STOPPED`) samples and sampling gaps |
 
 Each tool documents its exit statuses in its module docstring. In general, 0 means success, 1 means a negative or error result in the data, and 2 means unusable input, an unsupported format, or an indeterminate result.
+
+Example configurations for the operation tools are in `examples/`. They contain only placeholders, reserved names, and documentation address ranges.
 
 ## Setup
 
