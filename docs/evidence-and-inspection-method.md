@@ -10,12 +10,14 @@ Tag every finding with one level. Never upgrade a level without new evidence.
 |---|---|---|
 | Confirmed | Observed directly in the binary or on the running device | Decoded data structures, disassembly with resolved relocations, `getprop`, `mount`, logcat lines |
 | Source-matched | Behavior inferred from source code that is shown to match the shipped binary | Matching log strings, symbol names, function call graphs, and data layouts between source and binary |
+| Reference | Behavior of a public reference implementation (for example a pinned AOSP tag or kernel release), read from its source or documentation, **not** checked against the shipped binary | Pinned source links, platform documentation |
 | Assumption | Reasoned from indirect evidence | Platform conventions, behavior of similar builds |
 | Unverified | Cannot be checked with the current permissions or tools | Requires root, a state change, or a test that has not been approved |
 
 Rules:
 
-- Source code alone is not evidence of shipped behavior. Vendors modify AOSP. Before you rely on source code, find at least two independent matches with the binary, such as log strings and call graph structure.
+- Source code alone is not evidence of shipped behavior. Vendors modify AOSP. A claim read only from reference source is graded **Reference**. It becomes **Source-matched** only after at least two independent matches with the binary, such as log strings and call graph structure.
+- Cite reference behavior with a pinned link (a release tag or commit, not a branch head), so that the cited text cannot change later. Documentation pages that are not versioned are cited with the date they were read.
 - A missing string or symbol is weak evidence. Code can be reached through function tables, inlined, or compiled out. Searching only by name can miss real call paths (see "Function tables" below).
 - Record limitations next to each conclusion, not in a separate section that readers may skip.
 
@@ -55,7 +57,7 @@ To find out which functions are reachable:
 
 1. Decode the initializer to get the function stored in each slot.
 2. Find the loads in the caller that use those slot offsets. Account for the table's offset inside its containing object.
-3. Compare the struct definition in every source tree that you might rebuild from (`tools/c_struct_fnptr.py`). An extra or missing field shifts every later slot. This breaks the ABI silently and can overrun the table.
+3. Compare the struct definition in every source tree that you might rebuild from. An extra or missing field shifts every later slot. This breaks the ABI silently and can overrun the table. `tools/c_struct_fnptr.py` detects differences in slot-name order. A match from it is necessary but does not prove ABI compatibility; confirm the layout with a compiler-based check for the target.
 
 ### Source-to-binary matching
 

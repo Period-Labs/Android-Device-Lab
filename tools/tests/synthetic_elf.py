@@ -8,12 +8,13 @@ import struct
 
 ET_REL = 1
 EM_AARCH64 = 183
-SHT_PROGBITS, SHT_SYMTAB, SHT_STRTAB, SHT_RELA = 1, 2, 3, 4
+SHT_PROGBITS, SHT_SYMTAB, SHT_STRTAB, SHT_RELA, SHT_REL = 1, 2, 3, 4, 9
 SHF_WRITE, SHF_ALLOC, SHF_EXECINSTR, SHF_MERGE, SHF_STRINGS, SHF_INFO_LINK = (
     0x1, 0x2, 0x4, 0x10, 0x20, 0x40)
 STB_LOCAL, STB_GLOBAL = 0, 1
 STT_NOTYPE, STT_OBJECT, STT_FUNC, STT_SECTION = 0, 1, 2, 3
 R_AARCH64_ABS64 = 257
+R_AARCH64_PREL32 = 261
 
 
 class _StrTab:
@@ -28,13 +29,16 @@ class _StrTab:
         return self.index[name]
 
 
-def build(sections, symbols, relocations):
+def build(sections, symbols, relocations, machine=EM_AARCH64,
+          reloc_type=R_AARCH64_ABS64, rel=False):
     """Return the bytes of an ELF64 little-endian relocatable object.
 
     sections:    list of (name, flags, bytes)
     symbols:     list of (name, section_name, value, size, type, bind)
-    relocations: list of (section_name, offset, target, addend) where target
-                 is either a symbol name or a section name
+    relocations: list of (section_name, offset, target, addend[, type]) where
+                 target is either a symbol name or a section name; type
+                 defaults to reloc_type
+    rel:         emit SHT_REL sections (addend dropped) instead of SHT_RELA
     """
     shstr, strtab = _StrTab(), _StrTab()
     sec_names = [s[0] for s in sections]
@@ -57,10 +61,11 @@ def build(sections, symbols, relocations):
                       for n, info, shndx, value, size in syms)
 
     rela_by_sec = {}
-    for sec, off, target, addend in relocations:
-        info = (sym_index[target] << 32) | R_AARCH64_ABS64
-        rela_by_sec.setdefault(sec, bytearray()).extend(
-            struct.pack("<QQq", off, info, addend))
+    for sec, off, target, addend, *typ in relocations:
+        info = (sym_index[target] << 32) | (typ[0] if typ else reloc_type)
+        entry = (struct.pack("<QQ", off, info) if rel
+                 else struct.pack("<QQq", off, info, addend))
+        rela_by_sec.setdefault(sec, bytearray()).extend(entry)
 
     # Section header entries: (name, type, flags, data, link, info, align, entsize)
     shdrs = []
@@ -69,8 +74,9 @@ def build(sections, symbols, relocations):
     n_base = len(shdrs)
     symtab_idx = n_base + 1 + len(rela_by_sec)
     for sec, data in rela_by_sec.items():
-        shdrs.append((".rela" + sec, SHT_RELA, SHF_INFO_LINK, bytes(data),
-                      symtab_idx, sec_index[sec], 8, 24))
+        shdrs.append(((".rel" if rel else ".rela") + sec, SHT_REL if rel else SHT_RELA,
+                      SHF_INFO_LINK, bytes(data), symtab_idx, sec_index[sec], 8,
+                      16 if rel else 24))
     shdrs.append((".symtab", SHT_SYMTAB, 0, symtab, symtab_idx + 1, first_global, 8, 24))
     shdrs.append((".strtab", SHT_STRTAB, 0, bytes(strtab.data), 0, 0, 1, 0))
     shdrs.append((".shstrtab", SHT_STRTAB, 0, b"", 0, 0, 1, 0))
@@ -93,6 +99,6 @@ def build(sections, symbols, relocations):
         out += struct.pack("<IIQQQQIIQQ", shstr.index[name], typ, flags, 0, off,
                            len(data), link, info, align, entsize)
     ident = b"\x7fELF" + bytes([2, 1, 1, 0]) + b"\0" * 8
-    struct.pack_into("<16sHHIQQQIHHHHHH", out, 0, ident, ET_REL, EM_AARCH64, 1, 0, 0,
+    struct.pack_into("<16sHHIQQQIHHHHHH", out, 0, ident, ET_REL, machine, 1, 0, 0,
                      shoff, 0, 64, 0, 0, 64, len(shdrs) + 1, len(shdrs))
     return bytes(out)

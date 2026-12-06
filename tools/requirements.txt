@@ -1,2 +1,3 @@
-pyelftools>=0.29
-pytest>=7
+# Exact versions used by CI. Update deliberately and re-run the test suite.
+pyelftools==0.33
+pytest==9.2.0
