@@ -1,0 +1,12 @@
+{
+  "_comment": "Example only. Replace every placeholder with values from private local configuration. Hostnames use the reserved example.com domain and addresses use documentation ranges (RFC 2606, RFC 5737).",
+  "defaults": {"timeout": 5},
+  "checks": [
+    {"name": "upstream-link", "type": "file", "path": "/sys/class/net/UPSTREAM_IFACE/operstate", "expect": "up"},
+    {"name": "hotspot-link", "type": "file", "path": "/sys/class/net/HOTSPOT_IFACE/operstate", "expect": "up"},
+    {"name": "gateway-tcp", "type": "tcp", "host": "192.0.2.1", "port": 53, "required": false},
+    {"name": "dns", "type": "dns", "hostname": "example.com"},
+    {"name": "internet-http", "type": "http", "url": "http://example.com/", "expect_status": [200, 204]},
+    {"name": "remote-access-peer", "type": "tcp", "host": "198.51.100.10", "port": 22}
+  ]
+}

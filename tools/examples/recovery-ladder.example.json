@@ -1,0 +1,11 @@
+{
+  "_comment": "Example only. Action names are labels interpreted by the owner's wrapper script. Steps that need explicit owner approval (such as a reboot) stay disabled until the owner approves them for unattended use.",
+  "cooldown_s": 300,
+  "escalate_after_failures": 12,
+  "steps": [
+    {"action": "restart-remote-access-agent", "after_failures": 3, "max_per_window": 6, "window_s": 86400},
+    {"action": "reconnect-wifi-client", "after_failures": 5, "max_per_window": 4, "window_s": 86400},
+    {"action": "restart-hotspot", "after_failures": 7, "max_per_window": 4, "window_s": 86400},
+    {"action": "reboot", "after_failures": 10, "max_per_window": 1, "window_s": 86400, "enabled": false}
+  ]
+}
